@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api, messageFrom, readAccessToken } from '../../api'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { PageState } from '../../components/ui/PageState'
+import { fieldClass } from '../../components/ui/Input'
+import { creditsLabel } from '../../labels'
+import { AdminFrame, AdminOnly } from './AdminOnly'
+import { Pager } from './AdminUsersPage'
+
+export default function AdminRestaurantsPage() {
+  return (
+    <AdminOnly>
+      <RestaurantList />
+    </AdminOnly>
+  )
+}
+
+function RestaurantList() {
+  const [query, setQuery] = useState('')
+  const [submitted, setSubmitted] = useState('')
+  const [offset, setOffset] = useState(0)
+  const [page, setPage] = useState(null)
+  const [status, setStatus] = useState('loading')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    const params = new URLSearchParams({ limit: '20', offset: String(offset) })
+    if (submitted) params.set('q', submitted)
+    api(`/v1/admin/restaurants?${params}`, { token: readAccessToken() })
+      .then((body) => {
+        if (!cancelled) {
+          setPage(body)
+          setStatus('ready')
+        }
+      })
+      .catch((requestError) => {
+        if (!cancelled) {
+          setError(messageFrom(requestError))
+          setStatus('error')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [submitted, offset])
+
+  return (
+    <AdminFrame title="Restaurants" description="Solde de crédits partagé par l’équipe de chaque établissement.">
+      <form
+        className="mb-4 flex flex-col gap-2 sm:flex-row"
+        onSubmit={(event) => {
+          event.preventDefault()
+          setOffset(0)
+          setSubmitted(query.trim())
+          setStatus('loading')
+        }}
+      >
+        <input
+          className={`${fieldClass} h-11 sm:max-w-sm`}
+          value={query}
+          placeholder="Nom du restaurant"
+          aria-label="Rechercher un restaurant"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <Button type="submit">Rechercher</Button>
+      </form>
+      <PageState status={status} error={error} onRetry={() => setSubmitted((current) => current)}>
+        {page && (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-canvas text-xs tracking-wide text-muted uppercase">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Nom</th>
+                    <th className="px-4 py-3 font-semibold">Adresse</th>
+                    <th className="px-4 py-3 font-semibold">Solde</th>
+                    <th className="px-4 py-3 font-semibold">Statut</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {page.items.map((restaurant) => (
+                    <tr key={restaurant.id}>
+                      <td className="px-4 py-3">
+                        <Link className="font-semibold text-accent" to={`/admin/restaurants/${restaurant.id}`}>
+                          {restaurant.name}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 text-muted">{restaurant.address || '—'}</td>
+                      <td className="px-4 py-3">{creditsLabel(restaurant.balance)}</td>
+                      <td className="px-4 py-3">{restaurant.deleted_at ? 'Supprimé' : restaurant.status}</td>
+                    </tr>
+                  ))}
+                  {page.items.length === 0 && (
+                    <tr>
+                      <td className="px-4 py-6 text-muted" colSpan={4}>Aucun restaurant.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={page} onOffset={setOffset} />
+          </Card>
+        )}
+      </PageState>
+    </AdminFrame>
+  )
+}

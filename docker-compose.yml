@@ -1,0 +1,38 @@
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: foodly
+      POSTGRES_PASSWORD: foodly
+      POSTGRES_DB: foodly
+    ports:
+      - "55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foodly -d foodly"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      # Local placeholders only. Override both in the shell for a shared machine.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-foodly}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-foodly-dev-password}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+volumes:
+  pgdata: {}
+  miniodata: {}

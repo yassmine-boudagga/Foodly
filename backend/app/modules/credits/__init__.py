@@ -1,0 +1,1 @@
+"""Per-restaurant credit ledger."""

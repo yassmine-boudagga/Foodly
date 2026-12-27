@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="foodly-gradient" x1="120" y1="100" x2="900" y2="930" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5b46f0"/>
+      <stop offset="1" stop-color="#863bff"/>
+    </linearGradient>
+  </defs>
+  <rect id="background" width="1024" height="1024" fill="url(#foodly-gradient)"/>
+  <g id="foodly-mark" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M330 627c0-116 81-210 182-210s182 94 182 210" stroke-width="36"/>
+    <path d="M304 630h416" stroke-width="36"/>
+    <path d="M348 668c26 60 88 95 164 95s138-35 164-95" stroke-width="36"/>
+    <path d="M512 417v-38" stroke-width="30"/>
+    <circle cx="512" cy="359" r="25" fill="#fff" stroke="none"/>
+    <path d="M757 318v94m-47-47h94m-80-33 66 66m0-66-66 66" stroke="#ffe18a" stroke-width="20"/>
+  </g>
+</svg>
