@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { PageState } from '../../components/ui/PageState'
 import { fieldClass } from '../../components/ui/Input'
-import { formatDate } from '../../labels'
+import { STATUS_LABELS, formatDate } from '../../labels'
 import { AdminFrame, AdminOnly } from './AdminOnly'
 
 export default function AdminUsersPage() {
@@ -76,6 +76,7 @@ function UserList() {
                     <th className="px-4 py-3 font-semibold">E-mail</th>
                     <th className="px-4 py-3 font-semibold">Nom</th>
                     <th className="px-4 py-3 font-semibold">Rôle</th>
+                    <th className="px-4 py-3 font-semibold">Statut</th>
                     <th className="px-4 py-3 font-semibold">Inscription</th>
                   </tr>
                 </thead>
@@ -89,12 +90,13 @@ function UserList() {
                       </td>
                       <td className="px-4 py-3">{user.full_name || '—'}</td>
                       <td className="px-4 py-3">{user.is_platform_admin ? 'Admin' : 'Compte'}</td>
+                      <td className="px-4 py-3">{STATUS_LABELS[user.status]}</td>
                       <td className="px-4 py-3 text-muted">{formatDate(user.created_at)}</td>
                     </tr>
                   ))}
                   {page.items.length === 0 && (
                     <tr>
-                      <td className="px-4 py-6 text-muted" colSpan={4}>Aucun utilisateur.</td>
+                      <td className="px-4 py-6 text-muted" colSpan={5}>Aucun utilisateur.</td>
                     </tr>
                   )}
                 </tbody>

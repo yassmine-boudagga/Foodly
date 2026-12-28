@@ -29,6 +29,7 @@ from app.core.errors import (
     InsufficientCredits,
     InvalidReference,
     InvalidSourceAsset,
+    RestaurantSuspended,
 )
 from app.db.base import new_id
 from app.modules.activity.service import record_activity
@@ -495,4 +496,4 @@ class GenerationService:
 
     def _ensure_mutable(self, ctx: RestaurantContext) -> None:
         if ctx.restaurant.status == "suspended":
-            raise Forbidden("Suspended restaurants cannot be modified.")
+            raise RestaurantSuspended()

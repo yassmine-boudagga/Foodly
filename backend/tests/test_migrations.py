@@ -5,7 +5,7 @@ from sqlalchemy import text
 from app.core.db import get_engine
 from app.db.base import Base
 
-HEAD_REVISION = "notifications"
+HEAD_REVISION = "drop_unused_columns"
 
 
 async def test_schema_comes_from_alembic_head():

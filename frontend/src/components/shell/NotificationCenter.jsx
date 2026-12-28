@@ -305,7 +305,7 @@ export default function NotificationCenter({ open, onToggle, onClose, onLogout }
                   <button
                     type="button"
                     className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-canvas ${
-                      notification.read_at ? '' : 'bg-accent/[0.04]'
+                      notification.read_at ? '' : 'bg-accent/4'
                     }`}
                     onClick={() => openNotification(notification)}
                     disabled={Boolean(busy)}

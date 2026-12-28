@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -160,6 +161,10 @@ class ActivityPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class StatusUpdate(BaseModel):
+    status: Literal["active", "suspended"]
 
 
 class CreditAdjust(BaseModel):

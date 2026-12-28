@@ -147,8 +147,10 @@ GitHub Actions runs the same Ruff, pytest, oxlint, and Vite build commands on pu
 | GET | /v1/admin/stats | Platform stats (admin) |
 | GET | /v1/admin/users | Users, with `q`, `limit`, `offset` |
 | GET | /v1/admin/users/{id} | User, restaurants, recent activity |
+| PUT | /v1/admin/users/{id}/status | Suspend or reactivate a user. Body: `status` (`active` or `suspended`). Admins cannot be suspended |
 | GET | /v1/admin/restaurants | Restaurants and balances |
 | GET | /v1/admin/restaurants/{id} | Restaurant, members, generations, ledger, activity |
+| PUT | /v1/admin/restaurants/{id}/status | Suspend or reactivate a restaurant. Body: `status` |
 | POST | /v1/admin/restaurants/{id}/credits | Grant or remove credits. Body: `amount`, `note` |
 | GET | /v1/admin/pricing | Mode prices |
 | PUT | /v1/admin/pricing/{mode} | Set a mode price, 0 to 100 credits |

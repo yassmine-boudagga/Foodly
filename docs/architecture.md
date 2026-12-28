@@ -60,6 +60,8 @@ Credits belong to the restaurant. `credit_transactions` is the ledger. The balan
 
 `require_platform_admin` guards `/v1/admin`. `python -m app.cli make-admin` sets the flag on an existing user. There is no built-in admin account.
 
+An admin can suspend a user or a restaurant. A suspended user is refused at login, at refresh, and on every authenticated request. A suspended restaurant stays readable, but its profile, photos, visuals, and team membership changes are refused with `restaurant_suspended`. Both actions are written to `ActivityLog`.
+
 ## SOLID
 
 - **Single responsibility.** Routers do HTTP, services do the use case, repositories do SQL. Auth, restaurants, generations, credits, pricing, and admin are separate modules. Prompt copy is not mixed into the HTTP handler.

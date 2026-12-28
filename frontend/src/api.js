@@ -8,6 +8,7 @@ const COPY = {
   invalid_credentials: 'E-mail ou mot de passe incorrect.',
   invalid_current_password: 'Le mot de passe actuel est incorrect.',
   account_suspended: 'Ce compte est suspendu.',
+  restaurant_suspended: 'Ce restaurant est suspendu. Aucune modification n’est possible.',
   asset_too_large: 'La photo dépasse la taille autorisée (10 Mo).',
   unsupported_image_type: 'Seuls les JPEG, PNG et WebP sont acceptés.',
   invalid_image: 'Ce fichier n’est pas une image valide.',

@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import RestaurantNotFound
+from app.core.errors import Forbidden, RestaurantNotFound, UserNotFound
+from app.modules.activity.service import record_activity
 from app.modules.admin.repository import AdminRepository, generation_series
 from app.modules.admin.schemas import (
     ActivityOut,
@@ -91,6 +92,48 @@ class AdminService:
             restaurants=restaurants,
             activity=[ActivityOut.from_row(row) for row in activity],
         )
+
+    async def set_user_status(self, user_id: uuid.UUID, status: str, actor: User) -> AdminUserOut:
+        user = await self.admin.get_user(user_id)
+        if user is None:
+            raise UserNotFound()
+        # Also covers self-suspension, so the platform always keeps an admin.
+        if status == "suspended" and user.is_platform_admin:
+            raise Forbidden("Platform admins cannot be suspended.")
+        if user.status != status:
+            user.status = status
+            record_activity(
+                self.session,
+                actor_user_id=actor.id,
+                action="user.suspend" if status == "suspended" else "user.reactivate",
+                target_type="user",
+                target_id=user.id,
+                details={"email": user.email},
+            )
+            await self.session.commit()
+        return _user_out(user)
+
+    async def set_restaurant_status(
+        self, restaurant_id: uuid.UUID, status: str, actor: User
+    ) -> AdminRestaurantOut:
+        restaurant = await self.session.get(Restaurant, restaurant_id)
+        if restaurant is None:
+            raise RestaurantNotFound()
+        if restaurant.status != status:
+            restaurant.status = status
+            record_activity(
+                self.session,
+                actor_user_id=actor.id,
+                restaurant_id=restaurant.id,
+                action=(
+                    "restaurant.suspend" if status == "suspended" else "restaurant.reactivate"
+                ),
+                target_type="restaurant",
+                target_id=restaurant.id,
+            )
+            await self.session.commit()
+        balances = await self.admin.balances([restaurant.id])
+        return _restaurant_out(restaurant, balances.get(restaurant.id, 0))
 
     async def list_restaurants(self, q: str | None, limit: int, offset: int) -> RestaurantPage:
         restaurants, total = await self.admin.list_restaurants(q, limit, offset)

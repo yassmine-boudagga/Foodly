@@ -84,7 +84,7 @@ export default function AppShell({ onLogout }) {
 
   return (
     <div className="app-shell min-h-svh">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col overflow-hidden bg-navy px-4 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-62 flex-col overflow-hidden bg-navy px-4 py-6 lg:flex">
         <Link to="/app" className="mb-8 flex items-center gap-3 px-2">
           <FoodlyMark />
           <span>
@@ -115,7 +115,7 @@ export default function AppShell({ onLogout }) {
         </nav>
       </aside>
 
-      <div className="lg:pl-[248px]">
+      <div className="lg:pl-62">
         <header ref={barRef} className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-canvas/90 px-4 py-3 backdrop-blur lg:justify-end lg:px-8">
           <Link to="/app" className="flex items-center gap-2 lg:hidden">
             <FoodlyMark className="size-8" />

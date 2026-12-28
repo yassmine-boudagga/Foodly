@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { PageState } from '../../components/ui/PageState'
 import { fieldClass } from '../../components/ui/Input'
-import { creditsLabel } from '../../labels'
+import { STATUS_LABELS, creditsLabel } from '../../labels'
 import { AdminFrame, AdminOnly } from './AdminOnly'
 import { Pager } from './AdminUsersPage'
 
@@ -90,7 +90,7 @@ function RestaurantList() {
                       </td>
                       <td className="px-4 py-3 text-muted">{restaurant.address || '—'}</td>
                       <td className="px-4 py-3">{creditsLabel(restaurant.balance)}</td>
-                      <td className="px-4 py-3">{restaurant.deleted_at ? 'Supprimé' : restaurant.status}</td>
+                      <td className="px-4 py-3">{restaurant.deleted_at ? 'Supprimé' : STATUS_LABELS[restaurant.status]}</td>
                     </tr>
                   ))}
                   {page.items.length === 0 && (

@@ -9,7 +9,6 @@ except ImportError:
         pass
 
 from sqlalchemy import (
-    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -20,13 +19,10 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, new_id
 
-# JSONB on PostgreSQL, plain JSON elsewhere (keeps tests portable).
-JSONType = JSON().with_variant(JSONB(), "postgresql")
 
 class MembershipRole(StrEnum):
     OWNER = "owner"
@@ -43,8 +39,6 @@ class Restaurant(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(160))
     address: Mapped[str | None] = mapped_column(String(300))
     phone: Mapped[str | None] = mapped_column(String(40))
-    # Reserved for later: font, primary/secondary colors (not V1).
-    brand: Mapped[dict] = mapped_column(JSONType, default=dict, server_default=text("'{}'"))
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # use_alter breaks the cycle with assets.restaurant_id so SQLite can drop both tables.

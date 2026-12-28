@@ -9,6 +9,7 @@ import { useToast } from '../../components/ui/useToast'
 import { MODE_LABELS, creditsLabel, formatDate } from '../../labels'
 import { ActivityList } from './ActivityList'
 import { AdminFrame, AdminOnly } from './AdminOnly'
+import { StatusControl } from './StatusControl'
 
 export default function AdminRestaurantDetailPage() {
   return (
@@ -78,6 +79,13 @@ function Detail() {
                 <p className="mt-1 text-sm text-muted">{detail.restaurant.address || 'Adresse non renseignée'}</p>
                 <p className="text-sm text-muted">{detail.restaurant.phone || 'Téléphone non renseigné'}</p>
                 <p className="mt-3 text-sm font-semibold">Solde : {creditsLabel(detail.restaurant.balance)}</p>
+                <StatusControl
+                  status={detail.restaurant.status}
+                  path={`/v1/admin/restaurants/${restaurantId}/status`}
+                  confirmText="Suspendre ce restaurant ? Son équipe pourra le consulter, mais plus rien créer ni modifier."
+                  onChanged={() => setAttempt((value) => value + 1)}
+                  locked={Boolean(detail.restaurant.deleted_at)}
+                />
               </Card>
               <Card className="p-5">
                 <h2 className="m-0 text-base font-bold">Membres</h2>

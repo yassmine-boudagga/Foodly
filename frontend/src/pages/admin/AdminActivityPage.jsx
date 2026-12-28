@@ -11,9 +11,13 @@ import { Pager } from './AdminUsersPage'
 const FILTERS = {
   'user.signup': 'Inscription',
   'user.login': 'Connexion',
+  'user.suspend': 'Compte suspendu',
+  'user.reactivate': 'Compte réactivé',
   'restaurant.create': 'Restaurant créé',
   'restaurant.update': 'Restaurant modifié',
   'restaurant.delete': 'Restaurant supprimé',
+  'restaurant.suspend': 'Restaurant suspendu',
+  'restaurant.reactivate': 'Restaurant réactivé',
   'asset.upload': 'Photo importée',
   'asset.delete': 'Photo supprimée',
   'generation.succeeded': 'Visuel généré',

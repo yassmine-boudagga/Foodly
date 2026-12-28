@@ -15,6 +15,7 @@ from app.core.errors import (
     InvalidJoinCode,
     JoinRequestNotFound,
     RestaurantLimitReached,
+    RestaurantSuspended,
     TeamConflict,
     TeamMemberNotFound,
 )
@@ -94,8 +95,7 @@ class RestaurantService:
 
     async def update(self, ctx: RestaurantContext, data: RestaurantUpdate, user: User) -> Restaurant:
         self._require_owner(ctx)
-        if ctx.restaurant.status == "suspended":
-            raise Forbidden("Suspended restaurants cannot be modified.")
+        self._ensure_mutable(ctx)
         changes = data.model_dump(exclude_unset=True)
         for field, value in changes.items():
             setattr(ctx.restaurant, field, value)
@@ -127,8 +127,7 @@ class RestaurantService:
         self, ctx: RestaurantContext, asset_id: uuid.UUID | None, user: User
     ) -> Restaurant:
         self._require_owner(ctx)
-        if ctx.restaurant.status == "suspended":
-            raise Forbidden("Suspended restaurants cannot be modified.")
+        self._ensure_mutable(ctx)
         if asset_id is not None:
             asset = await AssetRepository(self.session).get(ctx.restaurant.id, asset_id)
             if asset is None:
@@ -184,8 +183,7 @@ class RestaurantService:
         expires_in_minutes: int,
     ) -> JoinCodeOut:
         self._require_owner(ctx)
-        if ctx.restaurant.status == "suspended":
-            raise Forbidden("Suspended restaurants cannot be modified.")
+        self._ensure_mutable(ctx)
         now = datetime.now(timezone.utc)
         raw_code = "".join(
             secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6)
@@ -234,6 +232,8 @@ class RestaurantService:
         if match is None:
             raise InvalidJoinCode()
         _, restaurant = match
+        if restaurant.status == "suspended":
+            raise RestaurantSuspended()
         if await self.restaurants.get_membership(restaurant.id, user.id) is not None:
             raise TeamConflict("You are already a member of this restaurant.")
         owner_id = await self.restaurants.get_owner_user_id(restaurant.id)
@@ -288,6 +288,7 @@ class RestaurantService:
         decision: str,
     ) -> TeamJoinRequestOut:
         self._require_owner(ctx)
+        self._ensure_mutable(ctx)
         join_request = await self.restaurants.get_join_request(ctx.restaurant.id, request_id)
         if join_request is None:
             raise JoinRequestNotFound()
@@ -344,6 +345,7 @@ class RestaurantService:
         self, ctx: RestaurantContext, actor: User, member_id: uuid.UUID
     ) -> None:
         self._require_owner(ctx)
+        self._ensure_mutable(ctx)
         membership = await self.restaurants.get_membership(ctx.restaurant.id, member_id)
         if membership is None or membership.role == MembershipRole.OWNER.value:
             raise TeamMemberNotFound()
@@ -403,6 +405,7 @@ class RestaurantService:
         self, ctx: RestaurantContext, owner: User, new_owner_id: uuid.UUID
     ) -> None:
         self._require_owner(ctx)
+        self._ensure_mutable(ctx)
         membership = await self.restaurants.get_membership(ctx.restaurant.id, new_owner_id)
         if membership is None or membership.role == MembershipRole.OWNER.value:
             raise TeamMemberNotFound()
@@ -447,6 +450,11 @@ class RestaurantService:
             status=join_request.status,
             requested_at=join_request.requested_at,
         )
+
+    @staticmethod
+    def _ensure_mutable(ctx: RestaurantContext) -> None:
+        if ctx.restaurant.status == "suspended":
+            raise RestaurantSuspended()
 
     @staticmethod
     def _require_owner(ctx: RestaurantContext) -> None:

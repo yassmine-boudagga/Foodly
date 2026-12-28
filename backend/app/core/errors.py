@@ -61,6 +61,12 @@ class Forbidden(AppError):
     default_message = "You do not have permission to perform this action."
 
 
+class RestaurantSuspended(AppError):
+    status_code = 403
+    code = "restaurant_suspended"
+    default_message = "Suspended restaurants cannot be modified."
+
+
 class RestaurantLimitReached(AppError):
     status_code = 409
     code = "restaurant_limit_reached"

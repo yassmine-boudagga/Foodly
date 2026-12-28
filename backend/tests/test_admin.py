@@ -160,3 +160,124 @@ async def test_credit_grant_pricing_stats_and_activity(client):
         } <= actions
     finally:
         app.dependency_overrides.pop(get_storage, None)
+
+
+async def test_admin_suspends_and_reactivates_a_user(client):
+    user_token, user_id = await register(client, "chef@example.com")
+    admin_token, admin_id = await register(client, "admin@example.com")
+    await promote(admin_id)
+    url = f"/v1/admin/users/{user_id}/status"
+    credentials = {"email": "chef@example.com", "password": "S3cure-passw0rd"}
+
+    denied = await client.put(url, headers=auth(user_token), json={"status": "suspended"})
+    assert denied.status_code == 403
+    invalid = await client.put(url, headers=auth(admin_token), json={"status": "banned"})
+    assert invalid.status_code == 422
+    unknown = await client.put(
+        f"/v1/admin/users/{uuid.uuid4()}/status",
+        headers=auth(admin_token),
+        json={"status": "suspended"},
+    )
+    assert unknown.status_code == 404
+
+    for _ in range(2):  # Repeating the same status is accepted but logged once.
+        suspended = await client.put(
+            url, headers=auth(admin_token), json={"status": "suspended"}
+        )
+        assert suspended.status_code == 200
+        assert suspended.json()["status"] == "suspended"
+    blocked = await client.get("/v1/restaurants/", headers=auth(user_token))
+    login = await client.post("/v1/auth/login", json=credentials)
+    assert blocked.status_code == login.status_code == 403
+    assert blocked.json()["error"]["code"] == "account_suspended"
+    assert login.json()["error"]["code"] == "account_suspended"
+
+    active = await client.put(url, headers=auth(admin_token), json={"status": "active"})
+    assert active.json()["status"] == "active"
+    assert (await client.post("/v1/auth/login", json=credentials)).status_code == 200
+
+    for action in ("user.suspend", "user.reactivate"):
+        feed = await client.get(
+            "/v1/admin/activity", headers=auth(admin_token), params={"action": action}
+        )
+        assert [row["target_id"] for row in feed.json()["items"]] == [user_id]
+
+
+async def test_platform_admin_cannot_be_suspended(client):
+    token, admin_id = await register(client, "admin@example.com")
+    await promote(admin_id)
+    response = await client.put(
+        f"/v1/admin/users/{admin_id}/status",
+        headers=auth(token),
+        json={"status": "suspended"},
+    )
+    assert response.status_code == 403
+    assert (await client.get("/v1/admin/stats", headers=auth(token))).status_code == 200
+
+
+async def test_admin_suspends_and_reactivates_a_restaurant(client):
+    owner_token, _ = await register(client, "owner@example.com")
+    joiner_token, joiner_id = await register(client, "joiner@example.com")
+    late_token, _ = await register(client, "late@example.com")
+    admin_token, admin_id = await register(client, "admin@example.com")
+    await promote(admin_id)
+    created = await client.post(
+        "/v1/restaurants/", headers=auth(owner_token), json={"name": "Le Petit Gourmet"}
+    )
+    restaurant_id = created.json()["id"]
+    base = f"/v1/restaurants/{restaurant_id}"
+    status_url = f"/v1/admin/restaurants/{restaurant_id}/status"
+    code = await client.post(f"{base}/team/join-codes", headers=auth(owner_token), json={})
+    joined = await client.post(
+        "/v1/team/join-requests",
+        headers=auth(joiner_token),
+        json={"code": code.json()["code"]},
+    )
+    approve = {
+        "url": f"{base}/team/join-requests/{joined.json()['id']}",
+        "headers": auth(owner_token),
+        "json": {"decision": "approve"},
+    }
+
+    denied = await client.put(
+        status_url, headers=auth(owner_token), json={"status": "suspended"}
+    )
+    assert denied.status_code == 403
+    suspended = await client.put(
+        status_url, headers=auth(admin_token), json={"status": "suspended"}
+    )
+    assert suspended.status_code == 200
+    assert suspended.json()["status"] == "suspended"
+    assert suspended.json()["balance"] == 5
+
+    assert (await client.get(base, headers=auth(owner_token))).status_code == 200
+    blocked = [
+        await client.patch(base, headers=auth(owner_token), json={"name": "Blocked"}),
+        await client.post(
+            "/v1/team/join-requests",
+            headers=auth(late_token),
+            json={"code": code.json()["code"]},
+        ),
+        await client.patch(**approve),
+        await client.delete(f"{base}/team/members/{joiner_id}", headers=auth(owner_token)),
+        await client.post(
+            f"{base}/team/transfer-ownership",
+            headers=auth(owner_token),
+            json={"new_owner_user_id": joiner_id},
+        ),
+    ]
+    for response in blocked:
+        assert response.status_code == 403, response.text
+        assert response.json()["error"]["code"] == "restaurant_suspended"
+
+    active = await client.put(status_url, headers=auth(admin_token), json={"status": "active"})
+    assert active.json()["status"] == "active"
+    renamed = await client.patch(base, headers=auth(owner_token), json={"name": "Reopened"})
+    assert renamed.status_code == 200
+    assert (await client.patch(**approve)).status_code == 200
+
+    detail = await client.get(
+        f"/v1/admin/restaurants/{restaurant_id}", headers=auth(admin_token)
+    )
+    actions = {row["action"] for row in detail.json()["activity"]}
+    assert {"restaurant.suspend", "restaurant.reactivate"} <= actions

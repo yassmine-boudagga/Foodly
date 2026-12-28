@@ -10,13 +10,16 @@ from app.modules.admin.schemas import (
     ActivityPage,
     AdminPricingOut,
     AdminRestaurantDetail,
+    AdminRestaurantOut,
     AdminStats,
     AdminUserDetail,
+    AdminUserOut,
     CreditAdjust,
     CreditAdjustResult,
     CreditTransactionOut,
     PricingUpdate,
     RestaurantPage,
+    StatusUpdate,
     UserPage,
 )
 from app.modules.admin.service import AdminService
@@ -67,6 +70,16 @@ async def get_user(user_id: uuid.UUID, service: AdminService = Depends(get_admin
     return detail
 
 
+@router.put("/users/{user_id}/status", response_model=AdminUserOut)
+async def update_user_status(
+    user_id: uuid.UUID,
+    body: StatusUpdate,
+    actor: User = Depends(require_platform_admin),
+    service: AdminService = Depends(get_admin_service),
+):
+    return await service.set_user_status(user_id, body.status, actor)
+
+
 @router.get("/restaurants", response_model=RestaurantPage)
 async def list_restaurants(
     q: str | None = None,
@@ -82,6 +95,16 @@ async def get_restaurant(
     restaurant_id: uuid.UUID, service: AdminService = Depends(get_admin_service)
 ):
     return await service.get_restaurant(restaurant_id)
+
+
+@router.put("/restaurants/{restaurant_id}/status", response_model=AdminRestaurantOut)
+async def update_restaurant_status(
+    restaurant_id: uuid.UUID,
+    body: StatusUpdate,
+    actor: User = Depends(require_platform_admin),
+    service: AdminService = Depends(get_admin_service),
+):
+    return await service.set_restaurant_status(restaurant_id, body.status, actor)
 
 
 @router.post("/restaurants/{restaurant_id}/credits", response_model=CreditAdjustResult)

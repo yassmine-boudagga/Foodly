@@ -15,8 +15,8 @@ from app.core.errors import (
     AssetInUse,
     AssetNotFound,
     AssetTooLarge,
-    Forbidden,
     InvalidImage,
+    RestaurantSuspended,
     UnsupportedImageType,
 )
 from app.db.base import new_id
@@ -178,4 +178,4 @@ class AssetService:
 
     def _ensure_mutable(self, ctx: RestaurantContext) -> None:
         if ctx.restaurant.status == "suspended":
-            raise Forbidden("Suspended restaurants cannot be modified.")
+            raise RestaurantSuspended()
