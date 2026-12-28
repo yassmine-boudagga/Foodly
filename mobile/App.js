@@ -779,16 +779,9 @@ function ProtectedImage({ restaurantId, assetId, style, onPress }) {
   if (!uri) {
     return <View style={[style, styles.imageFallback]}><Text style={styles.muted}>Aperçu indisponible</Text></View>
   }
-  return (
-    <Pressable disabled={!onPress} onPress={onPress}>
-      <Image
-        onError={() => {}}
-        source={{ uri }}
-        style={style}
-        resizeMode="contain"
-      />
-    </Pressable>
-  )
+  const image = <Image source={{ uri }} style={style} resizeMode="contain" />
+  // Without onPress there is no wrapper: a flex: 1 image collapses to zero height in one.
+  return onPress ? <Pressable onPress={onPress}>{image}</Pressable> : image
 }
 
 function PublicationsScreen({ user, restaurant, refreshKey }) {
